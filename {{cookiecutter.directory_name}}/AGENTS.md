@@ -8,8 +8,11 @@ includes the documentation checks in `tests/test_docs_freshness.py`.
 
 - Use the relevant human spec in `docs/feature-specs/` when one exists.
   Mark agent additions in *italics* and show removed or reversed human text
-  with ~~strikethrough~~. Keep agent plans local under `docs/superpowers/`
-  or `.superpowers/`. Never commit or force-add them.
+  with ~~strikethrough~~.
+- The only planning documents to commit are human-reviewed specs in
+  `docs/feature-specs/`. Keep agent plans, ledgers, review packages, and scratch
+  files local under `docs/superpowers/` or `.superpowers/`. Never commit or
+  force-add them.
 - Read `docs/ADR.md` before changing architecture, public contracts, runtime
   defaults, or long-term tooling. Ask the developer to resolve any conflict
   with an applicable spec, accepted decision, production contract, or
@@ -18,8 +21,9 @@ includes the documentation checks in `tests/test_docs_freshness.py`.
   the developer approves it. Preserve the text of an `Accepted` ADR and
   change only its status when a new decision supersedes it. Cite the ADR
   number in the engineering log.
-- Use `docs/ENGINEERING_LOGS.md` to investigate past implementation choices
-  or runtime issues. For meaningful implementation, environment, or experiment
+- Before changing existing behavior, search `docs/ENGINEERING_LOGS.md` for the
+  affected component and read the matching entries. Use the log when debugging
+  runtime issues. For meaningful implementation, environment, or experiment
   changes, add a dated entry at the top with the reason, validation results,
   and any follow-up the next contributor needs.
 
