@@ -1,0 +1,76 @@
+name: Verify and publish a template version
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+      number:
+        required: true
+        type: number
+      title:
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
+      - run: python -m pip install cookiecutter pytest
+      - run: python -m pytest -q
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+      - name: Publish the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.sha }}
+          TAG: ${{ inputs.tag }}
+          PR_NUMBER: ${{ inputs.number }}
+          PR_TITLE: ${{ inputs.title }}
+        run: |
+          existing=$(git ls-remote --refs origin "refs/tags/$TAG")
+          if [[ -z "$existing" ]]; then
+            git push origin "$TARGET:refs/tags/$TAG"
+          else
+            git fetch --no-tags origin "refs/tags/$TAG"
+            if [[ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$TARGET" ]]; then
+              echo "$TAG already points to a different commit" >&2
+              exit 1
+            fi
+          fi
+          if stable=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --json isDraft,isPrerelease --jq '(.isDraft or .isPrerelease) | not'); then
+            if [[ "$stable" == true ]]; then exit 0; fi
+            echo "$TAG has a draft or prerelease. Review it before publishing a stable release." >&2
+            exit 1
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$TAG" -f name="$TAG — #$PR_NUMBER $PR_TITLE" \
+            -f body="Template release for #$PR_NUMBER. Tested commit: $TARGET." \
+            -f make_latest=legacy --silent

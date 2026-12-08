@@ -61,6 +61,35 @@ make init_project
 
 This runs `git init`, `uv sync`, and installs pre-commit hooks.
 
+## Template versions and rollback
+
+To generate a new project from a specific template release, pass its Git tag.
+For example, `v1.0.0` is the baseline before PR #12.
+
+```bash
+cookiecutter --checkout v1.0.0 gh:AntonVdovenko/MLCookieCutter
+```
+
+The template has its own [release history](https://github.com/AntonVdovenko/MLCookieCutter/releases).
+Each merged PR on `master` gets a tag on its exact merge revision after the
+template tests pass. Choose the bump on the PR before merging it.
+
+| PR label | Template version bump |
+| --- | --- |
+| `enhancement` | Minor |
+| `release:major` | Major, explicitly selected by a maintainer |
+| Neither label | Patch |
+
+The major label takes precedence. Releases list the PR number and title.
+The **Template releases** workflow also checks for missed merges when run
+manually on `master`. A rerun can finish publishing a release from its existing tag.
+A failing revision keeps its version unpublished. A later PR that fixes the
+tests can still get its own release.
+
+To undo a change on `master`, revert its PR and merge the revert. The revert
+gets a new version, and existing tags keep pointing to their original commits.
+Projects already generated from the template have their own release histories.
+
 ## Generated Project Structure
 
 ```

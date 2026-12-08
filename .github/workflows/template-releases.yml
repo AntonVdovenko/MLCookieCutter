@@ -1,0 +1,53 @@
+name: Template releases
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+# Each run checks all missing releases through its revision, including merges
+# from a pending run that GitHub replaced with a newer push.
+concurrency:
+  group: template-releases
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      releases: ${{ steps.plan.outputs.releases }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find merged PRs awaiting a release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releases=$(python3 scripts/template_releases.py)
+          echo "releases=$releases" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: plan
+    if: needs.plan.outputs.releases != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.releases) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-template.yml
+    with:
+      sha: ${{ matrix.sha }}
+      tag: ${{ matrix.tag }}
+      number: ${{ matrix.number }}
+      title: ${{ matrix.title }}
