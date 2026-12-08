@@ -44,10 +44,8 @@ def changed_files(cwd: str | None = None) -> list[str]:
     return diff.stdout.split()
 
 
-def verdict(command: str, changed: list[str]) -> str | None:
-    """None to let the command run, otherwise the message that blocks it."""
-    if "gh pr create" not in command or MARKER in command:
-        return None
+def verdict(changed: list[str]) -> str | None:
+    """Return the docs a pull request still needs to address, if any."""
     code = sorted(f for f in changed if f.startswith(CODE_PREFIXES))
     if not code:
         return None
@@ -77,7 +75,9 @@ def main() -> int:
     if payload.get("tool_name") != "Bash":
         return 0
     command = str(payload.get("tool_input", {}).get("command", ""))
-    message = verdict(command, changed_files())
+    if "gh pr create" not in command or MARKER in command:
+        return 0
+    message = verdict(changed_files())
     if message is None:
         return 0
     print(message, file=sys.stderr)

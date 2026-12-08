@@ -40,12 +40,19 @@ def test_gate_follows_the_configured_default_branch(tmp_path: Path) -> None:
 def test_agent_instructions_make_documentation_part_of_done(tmp_path: Path, docs_set: str) -> None:
     generated = render_template(tmp_path, docs_set=docs_set)
 
-    for name in ("CLAUDE.md", "AGENTS.md"):
-        prose = " ".join((generated / name).read_text().split())
-        assert "Documentation is part of done." in prose
-        assert "`tests/test_docs_freshness.py`" in prose
-        assert "`.claude/hooks/docs_gate.py`" in prose
-        assert "`DOCS_REVIEWED=1`" in prose
+    agents = (generated / "AGENTS.md").read_text()
+    for name in (
+        "README.md",
+        "docs/API_DOCUMENTATION.md",
+        "docs/C4_ARCHITECTURE.md",
+        "docs/ENGINEERING_LOGS.md",
+        "tests/test_docs_freshness.py",
+    ):
+        assert f"`{name}`" in agents
+
+    claude = (generated / "CLAUDE.md").read_text()
+    assert "`.claude/hooks/docs_gate.py`" in claude
+    assert "`DOCS_REVIEWED=1`" in claude
 
     readme = (generated / "README.md").read_text()
     assert "`tests/test_docs_freshness.py`" in readme

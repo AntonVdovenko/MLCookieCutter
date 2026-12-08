@@ -8,33 +8,13 @@
 
 ## Documentation and Agentic Development
 
-This repository is set up so humans and coding agents can preserve
-implementation context across features, experiments, deployments, and debugging
-sessions.
+For local commands, see [Getting Started](#getting-started). Use the map below
+to find the spec, decision, or operational history relevant to your change.
+If training, evaluation, data, or production code lives in another repository,
+link it here.
 
-Start here:
-{% if cookiecutter.docs_set == "full" %}
-1. Read this README for the repository overview.
-2. Read `docs/SETUP_AND_TESTING_GUIDE.md` for local setup and validation.
-3. Read `docs/ENGINEERING_LOGS.md` before debugging or changing behavior.
-4. Read `docs/ADR.md` before changing structure, contracts, or default
-   behavior — the accepted decisions and why they were made.
-5. Read the relevant human-written spec in `docs/feature-specs/` before
-   implementing a feature, fix, or experiment change.
-{% else %}
-1. Read this README for the repository overview and setup (Getting Started).
-2. Read `docs/ENGINEERING_LOGS.md` before debugging or changing behavior.
-3. Read `docs/ADR.md` before changing structure, contracts, or default
-   behavior — the accepted decisions and why they were made.
-4. Read the relevant human-written spec in `docs/feature-specs/` before
-   implementing a feature or fix.
-{% endif %}
-Agent instructions:
-
-- Claude Code: `CLAUDE.md`
-- Codex and terminal agents: `AGENTS.md`
-
-Documentation map:
+`AGENTS.md` holds the shared project rules. Claude Code loads them through
+the import in `CLAUDE.md`, which also explains its pre-PR hook.
 
 | Document | Purpose |
 |---|---|
@@ -65,8 +45,7 @@ rewrite. A Claude Code hook (`.claude/hooks/docs_gate.py`, wired in
 `.claude/settings.json`) refuses to open a pull request that changes code
 without touching the README, the API doc or the C4 doc, or without an
 engineering-log entry — prefix the command with `DOCS_REVIEWED=1` after a
-review that found nothing to change. Documentation is part of done; the rule
-is spelled out in `CLAUDE.md` and `AGENTS.md`.
+review that found nothing to change, and explain that review in the PR.
 
 ## Tooling
 
@@ -79,7 +58,7 @@ Fast Python package manager and virtual environment tool. Manages dependencies v
 Linter and code formatter. Enforces code style and catches common errors. Runs automatically via pre-commit hooks and in CI.
 
 ### [hatch-vcs](https://github.com/ofek/hatch-vcs)
-Derives the package version from git tags automatically. No manual version bumping needed — just tag a release and the version is resolved at build time.
+Derives the package version at build time from the Git tag created by the release workflow.
 
 ### [pytest](https://docs.pytest.org/)
 Test runner. Tests live in the `tests/` directory. Run with `uv run pytest`.
@@ -117,8 +96,8 @@ Triggered on push to `{{ cookiecutter.default_branch }}`. Runs python-semantic-r
 ├── notebooks/        # Jupyter notebooks for exploration and analysis
 ├── docs/             # Engineering logs, ADRs, feature specs, architecture/API docs, experiment records
 ├── .claude/          # Claude Code project settings and the pre-PR docs gate hook
-├── CLAUDE.md         # Claude Code instructions
-├── AGENTS.md         # Codex and terminal-agent instructions
+├── CLAUDE.md         # Imports AGENTS.md and explains the Claude Code PR hook
+├── AGENTS.md         # Shared project instructions for coding agents
 ├── pyproject.toml    # Project metadata and tool configuration
 ├── Makefile          # Common development commands
 └── Dockerfile.base   # Docker image definition

@@ -212,12 +212,11 @@ def test_minimal_docs_set_is_default(tmp_path: Path) -> None:
     readme = (generated / "README.md").read_text()
     assert "SETUP_AND_TESTING_GUIDE" not in readme
     assert "feature-specs" in readme
-    for name in ("CLAUDE.md", "AGENTS.md"):
-        agent_doc = (generated / name).read_text()
-        assert "docs/feature-specs" in agent_doc
-        assert "SETUP_AND_TESTING_GUIDE" not in agent_doc
-        assert "## Experiment Repository Docs" not in agent_doc
-        assert "docs/ENGINEERING_LOGS.md" in agent_doc
+    agents = (generated / "AGENTS.md").read_text()
+    assert "docs/feature-specs" in agents
+    assert "docs/ENGINEERING_LOGS.md" in agents
+    for name in FULL_DOCS_ONLY_NAMES:
+        assert name not in agents
 
 
 def test_full_docs_set_keeps_all_docs(tmp_path: Path) -> None:
@@ -231,10 +230,10 @@ def test_full_docs_set_keeps_all_docs(tmp_path: Path) -> None:
     readme = (generated / "README.md").read_text()
     assert "SETUP_AND_TESTING_GUIDE" in readme
     assert "feature-specs" in readme
-    for name in ("CLAUDE.md", "AGENTS.md"):
-        agent_doc = (generated / name).read_text()
-        assert "docs/feature-specs" in agent_doc
-        assert "## Experiment Repository Docs" in agent_doc
+    agents = (generated / "AGENTS.md").read_text()
+    assert "docs/feature-specs" in agents
+    for name in FULL_DOCS_ONLY_NAMES:
+        assert name in readme
 
 
 def test_release_workflow_creates_the_tag_once_and_never_moves_it(tmp_path: Path) -> None:
@@ -352,7 +351,7 @@ def test_adr_document_has_rules_index_and_a_dated_seed_entry(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize("docs_set", ["minimal", "full"])
-def test_agent_instructions_require_reading_the_adr_and_stay_aligned(
+def test_claude_imports_the_shared_project_instructions(
     tmp_path: Path, docs_set: str
 ) -> None:
     generated = render_template(tmp_path, docs_set=docs_set)
@@ -360,13 +359,10 @@ def test_agent_instructions_require_reading_the_adr_and_stay_aligned(
     claude = (generated / "CLAUDE.md").read_text()
     agents = (generated / "AGENTS.md").read_text()
 
-    for doc in (claude, agents):
-        assert "Read `docs/ADR.md`" in doc
-        assert "### `docs/ADR.md`" in doc
-        assert "## Implementation Logging and Decision Records" in doc
-    # Only the intro paragraph may differ between the two agent files.
-    marker = "## Required Agent Workflow"
-    assert claude.split(marker, 1)[1] == agents.split(marker, 1)[1]
+    assert "@AGENTS.md" in claude.splitlines()
+    assert "`docs/ADR.md`" in agents
+    for status in ("`Proposed`", "`Accepted`"):
+        assert status in agents
 
 
 @pytest.mark.parametrize("docs_set", ["minimal", "full"])
@@ -375,23 +371,18 @@ def test_readme_maps_the_adr_document(tmp_path: Path, docs_set: str) -> None:
 
     readme = (generated / "README.md").read_text()
 
-    assert "Read `docs/ADR.md`" in readme
     assert "| `docs/ADR.md` |" in readme
 
 
 def test_agent_instructions_state_the_versioning_rules(tmp_path: Path) -> None:
-    generated = render_template(tmp_path)
+    generated = render_template(tmp_path, default_branch="trunk")
 
-    for name in ("CLAUDE.md", "AGENTS.md"):
-        doc = (generated / name).read_text()
-        assert "## Versioning" in doc
-        # Prose is hard-wrapped; compare phrases on whitespace-normalized text.
-        prose = " ".join(doc.split())
-        # Bumps come only from conventional commits; MAJOR is the owner's call.
-        assert "`feat` → minor, `fix` → patch" in prose
-        assert "never bump by hand" in prose
-        assert "`BREAKING CHANGE`" in prose
-        assert "never mark a commit breaking" in prose
+    prose = " ".join((generated / "AGENTS.md").read_text().split())
+    assert "`trunk`" in prose
+    assert "`feat` → minor, `fix` → patch" in prose
+    assert "never bump by hand" in prose.lower()
+    assert "`BREAKING CHANGE`" in prose
+    assert "never mark a commit breaking" in prose
 
 
 def test_agent_planning_artifacts_stay_local(tmp_path: Path) -> None:
@@ -401,10 +392,10 @@ def test_agent_planning_artifacts_stay_local(tmp_path: Path) -> None:
     assert "docs/superpowers/" in gitignore
     assert ".superpowers/" in gitignore
 
-    for name in ("CLAUDE.md", "AGENTS.md"):
-        prose = " ".join((generated / name).read_text().split())
-        assert "`docs/superpowers/`" in prose
-        assert "never be committed or force-added" in prose
+    prose = " ".join((generated / "AGENTS.md").read_text().split())
+    assert "`docs/superpowers/`" in prose
+    assert "`.superpowers/`" in prose
+    assert "never commit or force-add" in prose.lower()
 
 
 @pytest.mark.parametrize("license_name", ["MIT", "Apache-2.0", "GPL-3.0", "BSD-3-Clause", "Proprietary"])
