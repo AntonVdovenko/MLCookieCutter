@@ -9,6 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / ".claude" / "hooks" / "docs_gate.py"
 PR = 'gh pr create --title "x" --body-file - <<EOF\nbody\nEOF'
@@ -22,16 +24,27 @@ def _gate():
     return module
 
 
-def test_commands_that_do_not_open_a_pull_request_pass():
-    assert _gate().verdict("git push -u origin feat/x", ["src/rail_llm_judge/judge.py"]) is None
+@pytest.mark.parametrize("command", ["git status", "DOCS_REVIEWED=1 " + PR])
+def test_hook_skips_git_when_no_docs_check_is_needed(tmp_path: Path, command: str):
+    payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+    run = subprocess.run(
+        [sys.executable, str(SCRIPT)],
+        cwd=tmp_path,
+        env={**os.environ, "PATH": str(tmp_path)},  # No git executable on PATH.
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
 
 
 def test_docs_only_change_passes():
-    assert _gate().verdict(PR, ["docs/ADR.md", "README.md"]) is None
+    assert _gate().verdict(["docs/ADR.md", "README.md"]) is None
 
 
 def test_code_change_without_docs_is_refused_and_names_what_changed():
-    message = _gate().verdict(PR, ["src/rail_llm_judge/judge.py", "docs/ENGINEERING_LOGS.md"])
+    message = _gate().verdict(["src/rail_llm_judge/judge.py", "docs/ENGINEERING_LOGS.md"])
     assert message is not None
     assert "API_DOCUMENTATION" in message and "judge.py" in message and "DOCS_REVIEWED=1" in message
 
@@ -42,16 +55,12 @@ def test_code_change_with_a_doc_touched_passes():
         "docs/API_DOCUMENTATION.md",
         "docs/ENGINEERING_LOGS.md",
     ]
-    assert _gate().verdict(PR, changed) is None
+    assert _gate().verdict(changed) is None
 
 
 def test_code_change_without_an_engineering_log_entry_is_refused():
-    message = _gate().verdict(PR, ["scripts/calibration/run_agreement.py", "README.md"])
+    message = _gate().verdict(["scripts/calibration/run_agreement.py", "README.md"])
     assert message is not None and "ENGINEERING_LOGS" in message
-
-
-def test_the_review_marker_lets_the_pull_request_through():
-    assert _gate().verdict("DOCS_REVIEWED=1 " + PR, ["src/rail_llm_judge/judge.py"]) is None
 
 
 def _git(cwd: Path, *args: str) -> str:

@@ -102,8 +102,8 @@ your_project/
 ├── models/           # Model artifacts
 ├── notebooks/        # Jupyter notebooks
 ├── docs/             # Engineering logs, ADRs, specs, API/setup/architecture, experiment records
-├── CLAUDE.md         # Claude Code instructions
-├── AGENTS.md         # Codex and terminal-agent instructions
+├── CLAUDE.md         # Imports AGENTS.md and explains the Claude Code PR hook
+├── AGENTS.md         # Shared project instructions for coding agents
 ├── .claude/          # Claude Code project settings and the pre-PR docs gate hook
 ├── .github/workflows # CI and release workflows
 ├── pyproject.toml    # Project metadata and tool config
@@ -122,11 +122,13 @@ The template validates your inputs at generation time:
 
 ## Agentic Development Flow
 
-Generated projects include a documentation workflow for human and agentic
-development:
+In a generated project, edit `AGENTS.md` to change the rules shared by
+Codex and Claude Code. `CLAUDE.md` imports that file and adds the Claude Code
+PR hook instructions. The generated README maps the docs for the selected
+profile so contributors can go straight to the material their change affects.
 
-- `docs/ENGINEERING_LOGS.md` records timestamped implementation context and is
-  the first file agents should read during debugging.
+- `docs/ENGINEERING_LOGS.md` records the implementation history that helps
+  the next contributor reproduce a result or debug a runtime issue.
 - `docs/ADR.md` holds numbered, immutable architecture decision records.
   Agents read it before changing structure, contracts, or default behavior,
   and add an entry in the same PR when their work makes or reverses such a
@@ -135,15 +137,13 @@ development:
 - `docs/feature-specs/` stores human-written specs for feature, fix, task, and
   experiment work. Agent additions use italics, and reversals of human context
   use strikethrough.
-- `docs/C4_ARCHITECTURE.md`, `docs/API_DOCUMENTATION.md`, and
-  `docs/SETUP_AND_TESTING_GUIDE.md` cover production architecture, external
-  contracts, setup, deployment, and validation.
-- `docs/DATASET.md`, `docs/EXPERIMENTS.md`, `docs/STATUS.md`, and
+- `docs/C4_ARCHITECTURE.md` and `docs/API_DOCUMENTATION.md` cover production
+  architecture and external contracts. The full profile also includes
+  `docs/SETUP_AND_TESTING_GUIDE.md` for setup, deployment, and validation.
+- In the full profile, `docs/DATASET.md`, `docs/EXPERIMENTS.md`, `docs/STATUS.md`, and
   `docs/EVALUATION_AND_FINDINGS.md` cover experiment and evaluation repos.
-- `CLAUDE.md` and `AGENTS.md` make the same rules visible to Claude Code, Codex,
-  and other terminal agents, including the versioning rules: python-semantic-release
-  mints versions from conventional commits (`feat` → minor, `fix` → patch) and a
-  MAJOR bump is a human decision, never an agent's.
+- python-semantic-release mints versions from conventional commits
+  (`feat` → minor, `fix` → patch). The owner decides MAJOR releases.
 - Documentation is part of done, and three guards enforce it without anyone
   asking: `tests/test_docs_freshness.py` fails the test run when the API doc
   prints a signature the code does not have, a module has no place in the C4
